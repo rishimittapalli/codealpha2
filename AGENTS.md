@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Build the web experience with TanStack Start and use Lovable Cloud for member accounts, persistent social data, and uploads; this project runs in Lovable's managed runtime rather than a separate local Express/MySQL stack.
