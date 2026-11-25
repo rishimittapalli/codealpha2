@@ -638,9 +638,9 @@ export function SocialApp() {
     <div className="min-h-screen bg-canvas text-foreground">
       <div className="mx-auto grid min-h-screen max-w-[1440px] grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_290px]">
         <aside className="sticky top-0 z-30 hidden h-screen flex-col border-r border-border/70 bg-card px-5 py-6 lg:flex">
-          <button type="button" className="mb-10 flex items-center gap-3 text-left" onClick={() => changeView("home")} aria-label="Mini Social home">
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-lilac text-primary text-lg font-bold">m.</span>
-            <span><span className="block font-serif text-lg font-semibold leading-tight">mini social</span><span className="text-xs text-muted-foreground">a little corner of good</span></span>
+          <button type="button" className="mb-10 flex items-center gap-3 text-left" onClick={() => changeView("home")} aria-label="SocialSphere home">
+            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-lilac text-primary text-lg font-bold">SS</span>
+            <span><span className="block font-serif text-lg font-semibold leading-tight">SocialSphere</span><span className="text-xs text-muted-foreground">a little corner of good</span></span>
           </button>
 
           <nav className="space-y-1" aria-label="Main navigation">
@@ -671,9 +671,9 @@ export function SocialApp() {
 
         <div className="min-w-0">
           <header className="sticky top-0 z-20 flex h-[72px] items-center justify-between gap-3 border-b border-border/70 bg-card/95 px-4 backdrop-blur sm:px-6">
-            <button type="button" className="flex shrink-0 items-center gap-2 text-left lg:hidden" onClick={() => changeView("home")} aria-label="Mini Social home">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-lilac font-bold text-primary">m.</span>
-              <span className="font-serif font-semibold">mini social</span>
+            <button type="button" className="flex shrink-0 items-center gap-2 text-left lg:hidden" onClick={() => changeView("home")} aria-label="SocialSphere home">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-lilac font-bold text-primary">SS</span>
+              <span className="font-serif font-semibold">SocialSphere</span>
             </button>
             <label className="relative hidden min-w-0 max-w-sm flex-1 sm:block">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -700,7 +700,7 @@ export function SocialApp() {
               ) : (
                 <>
                   <Button type="button" variant="ghost" className="hidden sm:inline-flex" onClick={() => openAuth("login")}>Sign in</Button>
-                  <Button type="button" size="sm" onClick={() => openAuth("signup")}>Join <span className="hidden sm:inline">Mini Social</span><Plus /></Button>
+                  <Button type="button" size="sm" onClick={() => openAuth("signup")}>Join <span className="hidden sm:inline">SocialSphere</span><Plus /></Button>
                 </>
               )}
             </div>
@@ -953,7 +953,7 @@ export function SocialApp() {
       <Dialog open={authOpen} onOpenChange={setAuthOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-2xl">{authMode === "signup" ? "Come on in." : "Welcome back."}</DialogTitle>
+            <DialogTitle className="font-serif text-2xl">{authMode === "signup" ? "Join SocialSphere" : "Welcome back to SocialSphere"}</DialogTitle>
             <DialogDescription>{authMode === "signup" ? "Create your place in this little community." : "Your community has saved you a seat."}</DialogDescription>
           </DialogHeader>
           <div className="flex border-b border-border/70">

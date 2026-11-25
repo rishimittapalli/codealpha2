@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -14,11 +15,11 @@ import {
 } from "@/lib/social-rules";
 
 const migrationSql = readFileSync(
-  new URL("../../drizzle/migrations/0000_create_mini_social_schema.sql", import.meta.url),
+  resolve(process.cwd(), "drizzle/migrations/0000_create_mini_social_schema.sql"),
   "utf8",
 );
 
-describe("mini social input and interaction rules", () => {
+describe("SocialSphere input and interaction rules", () => {
   it("accepts the requested name, email, username, and password registration fields", () => {
     expect(registrationSchema.safeParse({
       fullName: "Rishi Mittapalli",
