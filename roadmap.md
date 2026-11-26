@@ -9,3 +9,4 @@
 - [x] Update route metadata and commit the completed changes.
 - [x] Rename all application and project branding to SocialSphere without changing design, data, or features.
 - [x] Replace the signed-in post composer plus with an animated, responsive chevron toggle.
+- [ ] Add camera capture, photo previews, and secure uploads to Create Post.
