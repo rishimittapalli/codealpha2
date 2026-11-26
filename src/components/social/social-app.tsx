@@ -4,6 +4,8 @@ import {
   Bell,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Heart,
   House,
@@ -303,12 +305,14 @@ export function SocialApp() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [composerContent, setComposerContent] = useState("");
   const [composerFile, setComposerFile] = useState<File | null>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
   const [postBusy, setPostBusy] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentBusyId, setCommentBusyId] = useState<string | null>(null);
   const [followBusyId, setFollowBusyId] = useState<string | null>(null);
   const composerPreview = useObjectUrl(composerFile);
   const profilePreview = useObjectUrl(profileFile);
+  const composerExpanded = view === "home" && (currentUser ? composerOpen : authReady);
 
   const refreshSnapshot = useCallback(async () => {
     const next = await loadSocialSnapshot(currentUser?.id ?? null);
@@ -634,6 +638,11 @@ export function SocialApp() {
     if (nextView === "profile") setProfileListMode("posts");
   };
 
+  const openComposer = () => {
+    setComposerOpen(true);
+    window.requestAnimationFrame(() => document.getElementById("post-composer")?.focus());
+  };
+
   return (
     <div className="min-h-screen bg-canvas text-foreground">
       <div className="mx-auto grid min-h-screen max-w-[1440px] grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_290px]">
@@ -717,7 +726,32 @@ export function SocialApp() {
                 </div>
                 {view !== "profile" || activeProfile?.id === currentUser?.id ? (
                   currentUser ? (
-                    <Button type="button" size="sm" onClick={() => document.getElementById("post-composer")?.focus()}><Plus /> Share a moment</Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="gap-2 whitespace-nowrap"
+                    aria-expanded={view === "home" && composerOpen}
+                    aria-controls="post-composer-section"
+                    onClick={() => {
+                      if (view !== "home") {
+                        changeView("home");
+                        openComposer();
+                        return;
+                      }
+                      if (composerOpen) {
+                        setComposerOpen(false);
+                        return;
+                      }
+                      openComposer();
+                    }}
+                  >
+                    <span>Share a moment</span>
+                    {view === "home" && composerOpen ? (
+                      <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                  </Button>
                   ) : null
                 ) : null}
               </div>
@@ -733,8 +767,14 @@ export function SocialApp() {
                 </div>
               ) : null}
 
-              {view === "home" ? (
-                <form className="mb-6 rounded-lg border border-border/80 bg-card p-4 shadow-sm sm:p-5" onSubmit={(event) => void handleCreatePost(event)}>
+              <div
+                id="post-composer-section"
+                className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none ${composerExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                aria-hidden={!composerExpanded}
+                inert={!composerExpanded}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <form className="mb-6 rounded-lg border border-border/80 bg-card p-4 shadow-sm sm:p-5" onSubmit={(event) => void handleCreatePost(event)}>
                   <div className="flex items-start gap-3">
                     {ownProfile ? <ProfileAvatar profile={ownProfile} size="sm" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lilac text-primary"><UserRound className="h-4 w-4" /></span>}
                     <div className="min-w-0 flex-1">
@@ -769,8 +809,9 @@ export function SocialApp() {
                       </div>
                     </div>
                   </div>
-                </form>
-              ) : null}
+                  </form>
+                </div>
+              </div>
 
               {view === "profile" && activeProfile ? (
                 <section className="mb-6 rounded-lg border border-border/80 bg-card p-5 shadow-sm sm:p-7">

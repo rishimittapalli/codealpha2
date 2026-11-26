@@ -8,3 +8,4 @@
 - [ ] Verify signed-in post, comment, like, follow, and profile edits end-to-end (blocked: temporary test-account creation was rejected).
 - [x] Update route metadata and commit the completed changes.
 - [x] Rename all application and project branding to SocialSphere without changing design, data, or features.
+- [x] Replace the signed-in post composer plus with an animated, responsive chevron toggle.
