@@ -126,6 +126,7 @@ export type Database = {
           created_at: string
           id: string
           image_url: string | null
+          is_public: boolean
         }
         Insert: {
           author_id: string
@@ -133,6 +134,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          is_public?: boolean
         }
         Update: {
           author_id?: string
@@ -140,6 +142,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          is_public?: boolean
         }
         Relationships: [
           {
@@ -159,6 +162,7 @@ export type Database = {
           created_at: string
           full_name: string
           id: string
+          is_public: boolean
           username: string
         }
         Insert: {
@@ -168,6 +172,7 @@ export type Database = {
           created_at?: string
           full_name: string
           id?: string
+          is_public?: boolean
           username: string
         }
         Update: {
@@ -177,6 +182,7 @@ export type Database = {
           created_at?: string
           full_name?: string
           id?: string
+          is_public?: boolean
           username?: string
         }
         Relationships: []
@@ -186,7 +192,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_post_engagement_counts: {
+        Args: { _post_ids: string[] }
+        Returns: {
+          comment_count: number
+          like_count: number
+          post_id: string
+        }[]
+      }
+      get_profile_follow_counts: {
+        Args: { _profile_ids: string[] }
+        Returns: {
+          follower_count: number
+          following_count: number
+          profile_id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

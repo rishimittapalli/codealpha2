@@ -8,6 +8,13 @@
       "when": 1795409149525,
       "tag": "0000_create_mini_social_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795768608711,
+      "tag": "0001_secure_social_data_access",
+      "breakpoints": true
     }
   ]
 }

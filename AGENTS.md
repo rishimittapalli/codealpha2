@@ -32,3 +32,4 @@ use the editor.
 ## Project architecture
 - Build the web experience with TanStack Start and use Lovable Cloud for member accounts, persistent social data, and uploads; this project runs in Lovable's managed runtime rather than a separate local Express/MySQL stack.
 - Keep the social experience co-located in a focused feature module, leaving the index route responsible for route metadata and mounting it.
+- Keep like and follow identities private; expose only aggregate counts through narrowly scoped database functions so public feeds retain counts without exposing the social graph.
