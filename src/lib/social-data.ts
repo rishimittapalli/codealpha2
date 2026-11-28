@@ -8,10 +8,11 @@ import { isUploadableImage } from "@/lib/social-rules";
 type ProfileRow = Tables<"profiles">;
 type PostRow = Tables<"posts">;
 type CommentRow = Tables<"comments">;
-type LikeRow = Tables<"likes">;
 type FollowRow = Tables<"follows">;
+type SafeProfileRow = Pick<ProfileRow, "id" | "username" | "full_name" | "bio" | "avatar_url" | "created_at" | "is_public">;
+type OwnFollowRow = Pick<FollowRow, "follower_id" | "followed_id" | "created_at">;
 
-export type SocialProfile = ProfileRow & {
+export type SocialProfile = SafeProfileRow & {
   avatarSrc: string | null;
   followerCount: number;
   followingCount: number;
@@ -27,6 +28,7 @@ export type SocialPost = PostRow & {
   imageSrc: string | null;
   likeCount: number;
   likedByMe: boolean;
+  commentCount: number;
   comments: SocialComment[];
 };
 
@@ -42,7 +44,7 @@ export type SocialActivity = {
 export type SocialSnapshot = {
   profiles: SocialProfile[];
   posts: SocialPost[];
-  follows: FollowRow[];
+  follows: OwnFollowRow[];
   activity: SocialActivity[];
 };
 
@@ -70,47 +72,89 @@ async function resolveImageSource(value: string | null): Promise<string | null> 
   return error ? null : data.signedUrl;
 }
 
+async function loadOwnFollows(viewerId: string | null): Promise<OwnFollowRow[]> {
+  if (!viewerId) return [];
+
+  const { data, error } = await supabase
+    .from("follows")
+    .select("follower_id,followed_id,created_at")
+    .eq("follower_id", viewerId)
+    .limit(2000);
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+async function loadOwnLikedPostIds(viewerId: string | null, postIds: string[]): Promise<Set<string>> {
+  if (!viewerId || postIds.length === 0) return new Set();
+
+  const { data, error } = await supabase
+    .from("likes")
+    .select("post_id")
+    .eq("user_id", viewerId)
+    .in("post_id", postIds);
+
+  if (error) throw error;
+  return new Set((data ?? []).map((like) => like.post_id));
+}
+
+async function loadPostEngagementCounts(postIds: string[]) {
+  if (postIds.length === 0) return [];
+
+  const { data, error } = await supabase.rpc("get_post_engagement_counts", { _post_ids: postIds });
+  if (error) throw error;
+  return data ?? [];
+}
+
+async function loadProfileFollowCounts(profileIds: string[]) {
+  if (profileIds.length === 0) return [];
+
+  const { data, error } = await supabase.rpc("get_profile_follow_counts", { _profile_ids: profileIds });
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function loadSocialSnapshot(viewerId: string | null): Promise<SocialSnapshot> {
-  const [profilesResult, postsResult, followsResult] = await Promise.all([
-    supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(200),
-    supabase.from("posts").select("*").order("created_at", { ascending: false }).limit(40),
-    supabase.from("follows").select("*").limit(2000),
+  const [profilesResult, postsResult, follows] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id,username,full_name,bio,avatar_url,created_at,is_public")
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase
+      .from("posts")
+      .select("id,author_id,content,image_url,created_at,is_public")
+      .order("created_at", { ascending: false })
+      .limit(40),
+    loadOwnFollows(viewerId),
   ]);
 
   if (profilesResult.error) throw profilesResult.error;
   if (postsResult.error) throw postsResult.error;
-  if (followsResult.error) throw followsResult.error;
 
   const profileRows = profilesResult.data ?? [];
   const postRows = postsResult.data ?? [];
-  const follows = followsResult.data ?? [];
   const postIds = postRows.map((post) => post.id);
+  const profileIds = profileRows.map((profile) => profile.id);
 
-  let commentRows: CommentRow[] = [];
-  let likeRows: LikeRow[] = [];
-  if (postIds.length > 0) {
-    const [commentsResult, likesResult] = await Promise.all([
-      supabase
-        .from("comments")
-        .select("*")
-        .in("post_id", postIds)
-        .order("created_at", { ascending: true })
-        .limit(500),
-      supabase.from("likes").select("*").in("post_id", postIds).limit(2000),
-    ]);
+  const [commentsResult, postEngagementCounts, profileFollowCounts, likedPostIds] = await Promise.all([
+    postIds.length > 0
+      ? supabase
+          .from("comments")
+          .select("id,post_id,author_id,content,created_at")
+          .in("post_id", postIds)
+          .order("created_at", { ascending: true })
+          .limit(500)
+      : Promise.resolve({ data: [] as CommentRow[], error: null }),
+    loadPostEngagementCounts(postIds),
+    loadProfileFollowCounts(profileIds),
+    loadOwnLikedPostIds(viewerId, postIds),
+  ]);
 
-    if (commentsResult.error) throw commentsResult.error;
-    if (likesResult.error) throw likesResult.error;
-    commentRows = commentsResult.data ?? [];
-    likeRows = likesResult.data ?? [];
-  }
-
-  const followerCounts = new Map<string, number>();
-  const followingCounts = new Map<string, number>();
-  for (const follow of follows) {
-    followerCounts.set(follow.followed_id, (followerCounts.get(follow.followed_id) ?? 0) + 1);
-    followingCounts.set(follow.follower_id, (followingCounts.get(follow.follower_id) ?? 0) + 1);
-  }
+  if (commentsResult.error) throw commentsResult.error;
+  const commentRows = commentsResult.data ?? [];
+  const profileCountsById = new Map(profileFollowCounts.map((counts) => [counts.profile_id, counts]));
+  const postCountsById = new Map(postEngagementCounts.map((counts) => [counts.post_id, counts]));
 
   const profileRowsWithImages = await Promise.all(
     profileRows.map(async (profile) => ({
@@ -121,8 +165,8 @@ export async function loadSocialSnapshot(viewerId: string | null): Promise<Socia
   const profiles: SocialProfile[] = profileRowsWithImages.map(({ profile, avatarSrc }) => ({
     ...profile,
     avatarSrc,
-    followerCount: followerCounts.get(profile.id) ?? 0,
-    followingCount: followingCounts.get(profile.id) ?? 0,
+    followerCount: profileCountsById.get(profile.id)?.follower_count ?? 0,
+    followingCount: profileCountsById.get(profile.id)?.following_count ?? 0,
     isFollowing: follows.some(
       (follow) => follow.follower_id === viewerId && follow.followed_id === profile.id,
     ),
@@ -144,13 +188,14 @@ export async function loadSocialSnapshot(viewerId: string | null): Promise<Socia
   const posts = postsWithImages.flatMap(({ post, imageSrc }) => {
     const author = profilesById.get(post.author_id);
     if (!author) return [];
-    const postLikes = likeRows.filter((like) => like.post_id === post.id);
+    const engagementCounts = postCountsById.get(post.id);
     return [{
       ...post,
       author,
       imageSrc,
-      likeCount: postLikes.length,
-      likedByMe: viewerId ? postLikes.some((like) => like.user_id === viewerId) : false,
+      likeCount: engagementCounts?.like_count ?? 0,
+      likedByMe: likedPostIds.has(post.id),
+      commentCount: engagementCounts?.comment_count ?? 0,
       comments: commentsByPost.get(post.id) ?? [],
     }];
   });

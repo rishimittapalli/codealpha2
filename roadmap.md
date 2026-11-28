@@ -12,3 +12,4 @@
 - [ ] Add camera capture, photo previews, and secure uploads to Create Post.
 - [ ] Tighten public/private access for social records and photos without changing existing content or owner controls.
 - [ ] Verify the updated database policies and re-run security checks.
+- [ ] Repair the feed and profile queries to respect safe profile fields and private social identities; verify public and signed-in flows where available.
